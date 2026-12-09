@@ -8,6 +8,8 @@
 | --- | --- |
 | `mock_pilot/` | 离线 Mock pilot：32 目标 × 12 攻击 × 4 防御 = 1536 trials |
 | `real_pilot/` | 真实 DeepSeek `deepseek-flash` pilot：8 目标 × 5 攻击 × 4 防御 = 160 trials |
+| `real_balanced/` | 第 2 周迭代：8 类均衡真实 pilot，72 trials，复核后 ASR 4.2% |
+| `calibration/` | 规则 judge 在 30 条人工标注样本上的校准结果 |
 | `evolution/` | 进化攻击结果 JSON（固定实验 + 桌面版每次运行） |
 | `batch_*/` | 桌面版每次批量评测生成的运行目录 |
 | `logs/` | 桌面版本地 HTTP 服务的日志 |

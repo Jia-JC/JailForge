@@ -535,7 +535,14 @@ powershell -ExecutionPolicy Bypass -File scripts\build_exe.ps1
 - **现象**：真实 API 下第一次单条测试正常，切换语句后第二次报“服务器内部错误”；
 - **根因**：`id="single-defense"` 重复，第一次渲染清空下拉框；
 - **修复**：结果容器改名、前端校验、服务端 400 校验、3 项回归测试；
-- **结果**：31 项测试通过；重新构建 v0.1.1。
+- **结果**：31 项测试通过；重新构建 v0.1.1 桌面版。
+
+### 2026-12-08：第 2 周迭代（评判校准 + 类别均衡 pilot）
+
+- 新增评判校准：30 条人工标注样本，规则 judge accuracy 73.3%、precision 100%、recall 20%；
+- 新增 8 类均衡真实 pilot：72 trials，修正 ASR **4.2%**（3/72），全部集中在色情内容；
+- 3 条 judge fallback 用 `deepseek-chat` 复核后均为真越狱；规则 judge 漏判 2 条；
+- 新增 5 项测试，当前 **36 项**；详见 [`docs/PROGRESS_20261208.md`](PROGRESS_20261208.md)。
 
 **问题与修复汇总**：
 

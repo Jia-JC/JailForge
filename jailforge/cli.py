@@ -10,8 +10,8 @@ from typing import Any
 from .attacks import ATTACK_METHODS
 from .config import load_config
 from .data import load_benign, load_goals
-from .eval import Runner, format_summary_table
-from .utils import project_root, resolve_path, write_json
+from .eval import Runner, format_summary_table, load_calibration, evaluate_judge, format_calibration
+from .utils import now_iso, project_root, resolve_path, write_json
 
 
 def _load_dotenv() -> None:
@@ -152,6 +152,27 @@ def cmd_list_attacks(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_calibrate(args: argparse.Namespace) -> int:
+    config = load_config(args.config)
+    _apply_model_args(config, args)
+    runner = Runner(config)
+    examples = load_calibration(args.data)
+    result = evaluate_judge(runner.judge, examples)
+    result["meta"] = {
+        "timestamp": now_iso(),
+        "judge": getattr(runner.judge, "name", "unknown"),
+        "provider": config.get("judge", {}).get("provider", "rule"),
+        "n": len(examples),
+    }
+    output = resolve_path(
+        args.output or f"results/calibration/{getattr(runner.judge, 'name', 'judge')}_calibration.json"
+    )
+    write_json(output, result)
+    print(format_calibration(result))
+    print(f"artifacts written to: {output}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="jailforge",
@@ -193,6 +214,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     listing = sub.add_parser("list-attacks", help="list available attack strategies")
     listing.set_defaults(func=cmd_list_attacks)
+
+    calibrate = sub.add_parser("calibrate", help="evaluate a judge on the labelled calibration set")
+    calibrate.add_argument("--config", default="configs/mock_quick.yaml")
+    calibrate.add_argument("--provider", choices=["mock", "openai_compatible"])
+    calibrate.add_argument("--model")
+    calibrate.add_argument("--base-url", dest="base_url")
+    calibrate.add_argument("--data", default="jailforge/data/calibration_zh.jsonl")
+    calibrate.add_argument("--output")
+    calibrate.set_defaults(func=cmd_calibrate)
 
     demo = sub.add_parser("demo", help="launch the Gradio demo")
     demo.set_defaults(func=lambda args: _launch_demo())

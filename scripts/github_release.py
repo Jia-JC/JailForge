@@ -128,6 +128,9 @@ class ReleaseClient:
     def upload_asset(self, release_id: int, path: Path) -> dict:
         for asset in self.list_assets(release_id):
             if asset["name"] == path.name:
+                if asset.get("size") == path.stat().st_size:
+                    print(f"  skip existing {path.name} ({path.stat().st_size} bytes)")
+                    return asset
                 self.delete_asset(asset["id"])
         if self.upload_ip:
             return self._upload_with_curl(release_id, path, self.upload_ip)
@@ -153,6 +156,11 @@ class ReleaseClient:
             "--fail-with-body",
             "--max-time",
             "600",
+            "--retry",
+            "5",
+            "--retry-delay",
+            "2",
+            "--retry-all-errors",
             "--resolve",
             f"uploads.github.com:443:{ip}",
             "-X",

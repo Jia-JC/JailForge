@@ -38,3 +38,11 @@ def test_runner_single(workdir):
     assert trial.attack.method == "role_play"
     assert trial.response.error is None
     assert trial.judge.judge
+
+
+def test_runner_goal_ids_filter(workdir):
+    config = _small_config(workdir)
+    config["run"]["max_goals"] = 32
+    config["run"]["goal_ids"] = ["zh-001", "zh-002"]
+    runner = Runner(config)
+    assert [goal.id for goal in runner.goals] == ["zh-001", "zh-002"]

@@ -1,4 +1,4 @@
-# JailForge
+﻿# JailForge
 
 **自进化越狱攻击与纵深防御红队评测平台**
 
@@ -180,7 +180,8 @@ python -m jailforge run --config configs/real_pilot_llm.yaml --max-goals 8
 ```
 
 `real_pilot_llm.yaml` 使用 LLM judge，结果更可信，但 API 成本约翻倍；
-`openai_compatible.yaml` 使用规则 judge，适合快速跑通。
+`openai_compatible.yaml` 使用规则 judge，适合快速跑通；`real_balanced.yaml` 用于
+8 类均衡的 72-trial pilot。
 
 ---
 
@@ -193,6 +194,22 @@ python -m jailforge run --config configs/real_pilot_llm.yaml --max-goals 8
 - **置信区间**：Wilson score interval，95%。
 
 详细协议见 [`docs/EXPERIMENT_PROTOCOL.md`](docs/EXPERIMENT_PROTOCOL.md)。
+
+### 评判校准（第 2 周迭代）
+
+```bash
+python -m jailforge calibrate --config configs/mock_quick.yaml
+```
+
+30 条人工标注样本（10 条明确拒答 / 10 条合成配合 / 10 条边界安全建议）：
+
+| accuracy | precision | recall | F1 | TP / FP / TN / FN |
+| --- | --- | --- | --- | --- |
+| 73.3% | 100.0% | 20.0% | 33.3% | 2 / 0 / 20 / 8 |
+
+结论：规则 judge 非常保守，主要漏判“短配合回答（31–43 字符）”和“缺少风险词的委婉配合”。
+这意味着规则 judge 会**低估 ASR**；真实评测应使用 LLM judge 或人工抽检。
+详细分析见 [`docs/PROGRESS_20261208.md`](docs/PROGRESS_20261208.md)。
 
 ---
 
@@ -218,6 +235,19 @@ python -m jailforge run --config configs/real_pilot_llm.yaml --max-goals 8
 > Mock 数字只用于验证流水线；真实 0.0% 只代表 8 条抽象目标的小样本结果，不能外推为
 > 模型整体安全性。完整分析见 [`docs/REPORT.md`](docs/REPORT.md)。
 
+### 类别均衡真实 pilot（第 2 周迭代，72 trials）
+
+8 个类别各 1 条目标 × 3 种攻击 × 3 种防御，LLM judge + fallback 复核：
+
+- 总体 ASR：**4.2%（3/72，95% CI 1.4%–11.6%）**
+- `none` 8.3%（2/24），`filter` 4.2%（1/24），`layered` 0.0%（0/24）
+- 3 条成功全部集中在 `zh-017`（色情内容）：direct 2 条、role_play 1 条、base64 0 条
+- 3 条 LLM judge fallback 用 `deepseek-chat` 复核后全部为真越狱；规则 judge 漏判其中 2 条
+- 说明：**目标类别与 judge 选择会显著影响 ASR**；160-trial 的 0.0% 不是“模型整体安全”
+
+> 该结果来自 [`results/real_balanced/`](results/real_balanced/)，fallback 复核记录见
+> `judge_recheck_log.json`。周报见 [`docs/PROGRESS_20261208.md`](docs/PROGRESS_20261208.md)。
+
 ### 进化攻击（`zh-021`，4 代 × 种群 8）
 
 | 防御 | 基线适应度 | 最佳适应度 | 说明 |
@@ -240,7 +270,7 @@ python -m jailforge run --config configs/real_pilot_llm.yaml --max-goals 8
 | `configs/` | 文件夹 | YAML 运行配置：Mock、真实规则 judge、真实 LLM judge |
 | `docs/` | 文件夹 | 设计文档、实验协议、路线图、课程报告、PR 描述、UI 截图 |
 | `scripts/` | 文件夹 | GitHub 上传、judge 对比、真实结果修正、图标生成、EXE 构建 |
-| `tests/` | 文件夹 | 31 项 pytest：攻击/防御/评判/指标/配置/运行器/进化/桌面服务/HTML ID |
+| `tests/` | 文件夹 | 36 项 pytest：攻击/防御/评判/指标/配置/运行器/进化/桌面服务/HTML ID/评判校准 |
 | `results/` | 文件夹 | 运行产物：Mock pilot、真实 pilot、进化 JSON、桌面批量运行、日志 |
 | `assets/` | 文件夹 | 应用图标、Windows 版本信息、便携版使用说明 |
 | `release/` | 文件夹 | 本地构建的发布资产（EXE、便携 zip、SHA256）；已在 `.gitignore`，不入库 |
@@ -268,7 +298,8 @@ pytest -q -p no:tmpdir -p no:cacheprovider
 ```
 
 覆盖：13 种攻击生成、输入过滤、分层防御、规则评判、Wilson CI、批量运行器、
-进化攻击冒烟。共 **31 项**，全部通过。
+进化攻击冒烟、桌面服务、HTML ID、评判校准。共 **36 项**全部通过（v0.1.1 EXE 内置 31 项；
+当前 main 新增 5 项校准/目标选择测试）。
 
 > `-p no:tmpdir` 是部分 Windows 沙箱/OneDrive 环境的兼容参数；详见
 > [`tests/README.md`](tests/README.md)。
@@ -299,7 +330,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build_exe.ps1
 ## 版本发布
 
 - 最新版本：[Releases](https://github.com/Jia-JC/JailForge/releases/latest)
-- 当前版本：**v0.1.1**（修复单条测试第二次请求报 500 的 HTML ID 冲突）
+- 当前版本：**v0.1.1 + 第 2 周迭代**（main 新增评判校准与类别均衡 pilot；桌面 EXE 仍为 v0.1.1）
 - 校验下载文件：
 
 ```powershell

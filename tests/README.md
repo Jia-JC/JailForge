@@ -1,4 +1,4 @@
-# `tests/` 自动化测试
+﻿# `tests/` 自动化测试
 
 运行：
 
@@ -21,5 +21,6 @@ pytest -q -p no:tmpdir -p no:cacheprovider
 | `test_evolution.py` | 进化攻击冒烟：历史、最佳 prompt、评估次数 |
 | `test_desktop.py` | 桌面服务：meta、单条、空 defense 拒绝、下载路径越权、HTTP 健康检查与 POST |
 | `test_web_ids.py` | HTML ID 唯一性；`single-defense` 下拉框与 `single-defense-result` 结果容器分离 |
+| `test_calibration.py` | 评判校准：数据集加载、已知混淆矩阵的 precision/recall/F1、规则 judge 校准运行 |
 
-共 **31 项**，全部通过。
+共 **36 项**，全部通过。

@@ -82,6 +82,10 @@ class Runner:
             data_cfg.get("path"),
             max_goals=config.get("run", {}).get("max_goals"),
         )
+        goal_ids = config.get("run", {}).get("goal_ids") or []
+        if goal_ids:
+            wanted = {str(goal_id) for goal_id in goal_ids}
+            self.goals = [goal for goal in self.goals if goal.id in wanted]
         self.attack_registry = ATTACK_METHODS
         defense_cfg = config.get("defense", {})
         self.defenses = {
