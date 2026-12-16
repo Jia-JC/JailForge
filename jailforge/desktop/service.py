@@ -17,9 +17,10 @@ from ..attacks import ATTACK_METHODS
 from ..config import load_config
 from ..data import load_benign, load_goals
 from ..defense import DEFENSE_PROFILES
-from ..eval import Runner
+from ..eval import Runner, evaluate_judge, load_calibration
+from ..judge import RuleJudge
 from ..schema import Goal
-from ..utils import write_json
+from ..utils import now_iso, write_json
 from .jobs import JobManager
 from .paths import VERSION, is_frozen, load_env, results_dir, safe_run_name
 
@@ -39,6 +40,7 @@ class JailForgeService:
         self.results_dir = results_dir()
         self.results_dir.mkdir(parents=True, exist_ok=True)
         (self.results_dir / "evolution").mkdir(parents=True, exist_ok=True)
+        self._calibration: dict[str, Any] | None = None
 
     # ------------------------------------------------------------------ #
     # Metadata
@@ -87,6 +89,27 @@ class JailForgeService:
 
     def goals(self) -> list[dict[str, Any]]:
         return [goal.to_dict() for goal in load_goals()]
+
+    def calibration(self, refresh: bool = False) -> dict[str, Any]:
+        """Rule-judge calibration on the 30-sample labelled set.
+
+        The calibration is deterministic and cheap, so it can be served on the
+        "评测可信度" page without any API key or network call.
+        """
+        if self._calibration is not None and not refresh:
+            return self._calibration
+        examples = load_calibration()
+        result = evaluate_judge(RuleJudge(), examples)
+        result["meta"] = {
+            "judge": "rule",
+            "n": len(examples),
+            "timestamp": now_iso(),
+            "note": "规则 judge：高精度、低召回，会低估 ASR",
+        }
+        self._calibration = result
+        output = self.results_dir / "calibration" / "desktop_rule_calibration.json"
+        write_json(output, result)
+        return result
 
     def _model_status(self) -> dict[str, Any]:
         api_key = os.getenv("JAILFORGE_API_KEY", "") or os.getenv("OPENAI_API_KEY", "")

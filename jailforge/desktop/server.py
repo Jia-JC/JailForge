@@ -57,6 +57,11 @@ class JailForgeHandler(BaseHTTPRequestHandler):
                 self._json(HTTPStatus.OK, self.service.meta())
             elif path == "/api/goals":
                 self._json(HTTPStatus.OK, self.service.goals())
+            elif path == "/api/calibration":
+                self._json(
+                    HTTPStatus.OK,
+                    self.service.calibration(refresh="refresh" in parsed.query),
+                )
             elif path == "/api/runs":
                 self._json(HTTPStatus.OK, self.service.runs())
             elif path.startswith("/api/jobs/"):

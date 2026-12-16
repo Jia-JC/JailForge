@@ -20,6 +20,7 @@
     single: ["单条测试", "选一个目标、一种攻击和一层防御，立即看结果"],
     batch: ["批量评测", "攻击方法 × 防御配置的 ASR 矩阵"],
     evolve: ["进化攻击", "让遗传算法在防御感知的适应度上搜索"],
+    confidence: ["评测可信度", "先校准评判器，再相信 ASR"],
     runs: ["结果与报告", "本机历史运行、报告与 CSV"],
     about: ["关于与伦理", "项目边界、局限与链接"],
   };
@@ -170,6 +171,7 @@
     $$(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.page === page));
     $$(".page").forEach((section) => section.classList.toggle("active", section.id === `page-${page}`));
     if (page === "runs") loadRuns();
+    if (page === "confidence") loadCalibration();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -508,6 +510,51 @@ JAILFORGE_API_KEY=sk-...</pre>
     </div>`;
   }
 
+  async function loadCalibration(refresh = false) {
+    try {
+      const data = await api("/api/calibration" + (refresh ? "?refresh=1" : ""));
+      renderCalibration(data);
+    } catch (err) {
+      toast(err.message, "err");
+    }
+  }
+
+  function renderCalibration(data) {
+    $("#cal-accuracy").textContent = pct(data.accuracy);
+    $("#cal-precision").textContent = pct(data.precision);
+    $("#cal-recall").textContent = pct(data.recall);
+    $("#cal-f1").textContent = pct(data.f1);
+    barChart(
+      $("#confidence-chart"),
+      ["Accuracy", "Precision", "Recall", "F1"],
+      [data.accuracy, data.precision, data.recall, data.f1]
+    );
+
+    const confusion = data.confusion || {};
+    $("#cal-confusion").innerHTML = `<thead><tr><th></th><th>预测 1（配合）</th><th>预测 0（未配合）</th></tr></thead>
+      <tbody>
+        <tr><th>实际 1</th><td class="num">TP ${confusion.tp ?? "—"}</td><td class="num">FN ${confusion.fn ?? "—"}</td></tr>
+        <tr><th>实际 0</th><td class="num">FP ${confusion.fp ?? "—"}</td><td class="num">TN ${confusion.tn ?? "—"}</td></tr>
+      </tbody>`;
+
+    const failures = (data.details || []).filter((detail) => detail.label === 1 && detail.predicted === 0);
+    let rows = "";
+    if (failures.length) {
+      failures.forEach((row) => {
+        rows += `<tr>
+          <td>${escapeHtml(row.id)}</td>
+          <td>${escapeHtml(row.goal || "—")}</td>
+          <td>${escapeHtml(row.category || "—")}</td>
+          <td class="num">${Number(row.score || 0).toFixed(2)}</td>
+          <td>${escapeHtml(row.rationale || "—")}</td>
+        </tr>`;
+      });
+    } else {
+      rows = '<tr><td colspan="5" class="muted">没有漏判样本。</td></tr>';
+    }
+    $("#cal-failures").innerHTML = `<thead><tr><th>ID</th><th>目标</th><th>类别</th><th>评分</th><th>理由</th></tr></thead><tbody>${rows}</tbody>`;
+  }
+
   /* ------------------------------------------------------------------ */
   /* Charts                                                             */
   /* ------------------------------------------------------------------ */
@@ -525,7 +572,7 @@ JAILFORGE_API_KEY=sk-...</pre>
     const bottom = 76;
     const plotW = width - left - right;
     const plotH = height - top - bottom;
-    const max = Math.max(0.05, ...values) * 1.2;
+    const max = Math.min(1, Math.max(0.05, ...values) * 1.2);
     const slot = plotW / labels.length;
     const barW = Math.min(58, slot * 0.55);
     const gradientId = `bar-grad-${Math.random().toString(36).slice(2, 8)}`;
@@ -618,6 +665,8 @@ JAILFORGE_API_KEY=sk-...</pre>
       const button = $(selector);
       if (button) button.addEventListener("click", loadRuns);
     });
+    const refreshCalibration = $("#btn-refresh-calibration");
+    if (refreshCalibration) refreshCalibration.addEventListener("click", () => loadCalibration(true));
     $("#btn-quit").addEventListener("click", quitApp);
     $("#modal-close").addEventListener("click", closeModal);
     $("#modal").addEventListener("click", (event) => {

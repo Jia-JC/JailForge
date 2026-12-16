@@ -20,9 +20,11 @@
 
 - [x] 接入 DeepSeek `deepseek-flash`，跑 8 goals × 5 attacks × 4 defenses（160 trials）
 - [ ] 接入 Qwen-2.5 / 更弱模型对照
-- [ ] 规则评判器人工校准（40–80 条）
-- [x] 记录真实 ASR、防御下降、FPR（见 `results/real_pilot/`）
-- [ ] 8 类均衡目标与更难攻击
+- [x] 规则评判器校准（30 条人工标注样本）
+- [x] 8 类均衡目标（72 trials，ASR 4.2%）
+- [x] fallback 第二 judge 复核（deepseek-chat）
+- [x] 桌面版“评测可信度”页面（v0.2.0）
+- [ ] 更难攻击与每类 3–5 条目标
 
 ## v0.3 防御增强
 
@@ -40,7 +42,8 @@
 
 ## v0.5 评测与展示
 
-- [ ] 人工标注集与 judge 校准报告
+- [x] 人工标注集与规则 judge 校准报告（30 条）
+- [ ] LLM judge 校准与更长回答校准集
 - [ ] Bootstrap 置信区间与显著性检验
 - [ ] 公开排行榜页面（静态 HTML）
 - [ ] Demo 增加“防御对比”和“案例回放”

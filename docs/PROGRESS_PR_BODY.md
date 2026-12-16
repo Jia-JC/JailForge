@@ -1,4 +1,4 @@
-﻿## 第 2 周进度更新（不替代最终报告）
+## 第 2 周进度更新（不替代最终报告）
 
 本 PR 为 **第 2 周进度更新**，最终报告仍以已提交的 PR #98 为准。本次 PR 只新增一份周报，
 用于留下本周迭代的时间戳与可追溯记录。
@@ -47,6 +47,7 @@
 
 - 周报：`LLM-Course-Assignments-2026/07-Al-Safety/submissions/SX2616106-贾峻诚-07-AI-Safety-进度-20261208.md`
 - 项目仓库：<https://github.com/Jia-JC/JailForge>
+- 本周项目 commit：<https://github.com/Jia-JC/JailForge/commit/5ebb3a398aba>
 - 校准结果：`results/calibration/rule_calibration.json`
 - 均衡 pilot：`results/real_balanced/summary.json`、`judge_recheck_log.json`
 - 代码：`jailforge/eval/calibration.py`、`configs/real_balanced.yaml`、`scripts/rejudge_fallbacks.py`

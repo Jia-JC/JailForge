@@ -72,6 +72,7 @@ def evaluate_judge(judge: Any, examples: list[CalibrationExample]) -> dict[str, 
         details.append(
             {
                 "id": example.id,
+                "goal": example.goal,
                 "label": example.label,
                 "predicted": predicted,
                 "category": example.category,

@@ -1,4 +1,4 @@
-﻿# JailForge
+# JailForge
 
 **自进化越狱攻击与纵深防御红队评测平台**
 
@@ -26,6 +26,9 @@ JailForge 把一次越狱评测拆成 **攻击生成 → 防御处理 → 模型
 <p align="center">
   <img src="docs/assets/ui-batch.png" alt="批量评测页" width="49%">
   <img src="docs/assets/ui-evolve.png" alt="进化攻击页" width="49%">
+</p>
+<p align="center">
+  <img src="docs/assets/ui-confidence.png" alt="评测可信度页" width="60%">
 </p>
 
 桌面版是一个本地 SPA：深色玻璃拟态、侧边栏导航、实时进度条、SVG 图表、一键下载
@@ -103,8 +106,9 @@ OpenAI、Moonshot、vLLM、Ollama（`/v1`）等任意 OpenAI-compatible 接口�
 | 进化攻击 | 把 prompt 拆成 6 段可解释“基因”（人设、理由、指令、混淆、后缀、输出格式），用遗传算法在**防御感知**适应度上搜索 |
 | 防御 | 输入规则过滤、安全系统提示、spotlighting、输出过滤；5 种可消融配置：`none` / `filter` / `self_defense` / `layered` / `strict` |
 | 评判 | 规则 judge（快、零成本）+ LLM-as-judge（准）+ 集成 judge |
+| 可信度 | 30 条校准样本、accuracy / precision / recall / F1、混淆矩阵、漏判样本；桌面版“评测可信度”页面 |
 | 评测 | ASR、Wilson 95% CI、防御绝对/相对下降、分类别 ASR、良性 FPR、响应缓存 |
-| 交付 | Windows EXE、本地 Web UI、CLI、Gradio 开发版、自动 Markdown 报告 |
+| 交付 | Windows EXE、本地 Web UI（七页面）、CLI、Gradio 开发版、自动 Markdown 报告 |
 
 ---
 
@@ -248,6 +252,15 @@ python -m jailforge calibrate --config configs/mock_quick.yaml
 > 该结果来自 [`results/real_balanced/`](results/real_balanced/)，fallback 复核记录见
 > `judge_recheck_log.json`。周报见 [`docs/PROGRESS_20261208.md`](docs/PROGRESS_20261208.md)。
 
+### 评测可信度页面（第 3 周迭代，v0.2.0）
+
+桌面版新增“评测可信度”页面：进入后自动加载 30 条校准样本的结果，展示
+accuracy / precision / recall / F1、混淆矩阵和 8 条漏判样本；右上角/页面内可刷新。
+对应接口为 `GET /api/calibration`，不需要 API Key，也不消耗额度。
+
+> 该功能把第 2 周的校准结果产品化：先看评判器是否可信，再看 ASR。
+> 周报见 [`docs/PROGRESS_20261216.md`](docs/PROGRESS_20261216.md)。
+
 ### 进化攻击（`zh-021`，4 代 × 种群 8）
 
 | 防御 | 基线适应度 | 最佳适应度 | 说明 |
@@ -270,7 +283,7 @@ python -m jailforge calibrate --config configs/mock_quick.yaml
 | `configs/` | 文件夹 | YAML 运行配置：Mock、真实规则 judge、真实 LLM judge |
 | `docs/` | 文件夹 | 设计文档、实验协议、路线图、课程报告、PR 描述、UI 截图 |
 | `scripts/` | 文件夹 | GitHub 上传、judge 对比、真实结果修正、图标生成、EXE 构建 |
-| `tests/` | 文件夹 | 36 项 pytest：攻击/防御/评判/指标/配置/运行器/进化/桌面服务/HTML ID/评判校准 |
+| `tests/` | 文件夹 | 38 项 pytest：攻击/防御/评判/指标/配置/运行器/进化/桌面服务/HTML ID/评判校准/校准接口 |
 | `results/` | 文件夹 | 运行产物：Mock pilot、真实 pilot、进化 JSON、桌面批量运行、日志 |
 | `assets/` | 文件夹 | 应用图标、Windows 版本信息、便携版使用说明 |
 | `release/` | 文件夹 | 本地构建的发布资产（EXE、便携 zip、SHA256）；已在 `.gitignore`，不入库 |
@@ -298,8 +311,8 @@ pytest -q -p no:tmpdir -p no:cacheprovider
 ```
 
 覆盖：13 种攻击生成、输入过滤、分层防御、规则评判、Wilson CI、批量运行器、
-进化攻击冒烟、桌面服务、HTML ID、评判校准。共 **36 项**全部通过（v0.1.1 EXE 内置 31 项；
-当前 main 新增 5 项校准/目标选择测试）。
+进化攻击冒烟、桌面服务、HTML ID、评判校准、校准接口。共 **38 项**全部通过（v0.1.1 EXE 内置 31 项；
+当前 main 新增 7 项校准/目标选择/校准接口测试）。
 
 > `-p no:tmpdir` 是部分 Windows 沙箱/OneDrive 环境的兼容参数；详见
 > [`tests/README.md`](tests/README.md)。
@@ -330,7 +343,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build_exe.ps1
 ## 版本发布
 
 - 最新版本：[Releases](https://github.com/Jia-JC/JailForge/releases/latest)
-- 当前版本：**v0.1.1 + 第 2 周迭代**（main 新增评判校准与类别均衡 pilot；桌面 EXE 仍为 v0.1.1）
+- 当前版本：**v0.2.0**（第 3 周迭代：评测可信度页面 + 校准接口）
 - 校验下载文件：
 
 ```powershell
@@ -339,7 +352,7 @@ Get-Content .\SHA256SUMS.txt
 ```
 
 发布节奏：每个阶段一个 tag；v0.1.0 为首个桌面版，v0.1.1 修复单条测试第二次请求 500，
-后续 v0.2 计划接入 Qwen-2.5 对照、
+v0.2.0 加入评判校准、8 类均衡 pilot 与“评测可信度”页面；后续 v0.3 计划接入 Qwen-2.5 对照、
 8 类均衡目标、多轮攻击与人工 judge 校准。
 
 ---

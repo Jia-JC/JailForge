@@ -8,6 +8,7 @@
 | `ui-single.png` | 单条测试页：目标选择、攻击/防御下拉、结果区 |
 | `ui-batch.png` | 批量评测页：目标数量、攻击/防御多选、预计生成次数 |
 | `ui-evolve.png` | 进化攻击页：目标、防御、代数/种群滑杆 |
+| `ui-confidence.png` | 评测可信度页：Accuracy/Precision/Recall/F1、混淆矩阵、漏判样本 |
 | `ui-about.png` | 关于与伦理页：能力、边界、局限、链接 |
 
 重新生成（需要先启动 `JailForge.exe --no-browser`）：

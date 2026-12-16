@@ -51,6 +51,7 @@
       <button class="nav-item" data-page="single"><svg class="ico"><use href="#i-zap"/></svg><span>单条测试</span></button>
       <button class="nav-item" data-page="batch"><svg class="ico"><use href="#i-layers"/></svg><span>批量评测</span></button>
       <button class="nav-item" data-page="evolve"><svg class="ico"><use href="#i-branch"/></svg><span>进化攻击</span></button>
+      <button class="nav-item" data-page="confidence"><svg class="ico"><use href="#i-activity"/></svg><span>评测可信度</span></button>
       <button class="nav-item" data-page="runs"><svg class="ico"><use href="#i-file"/></svg><span>结果与报告</span></button>
       <button class="nav-item" data-page="about"><svg class="ico"><use href="#i-info"/></svg><span>关于与伦理</span></button>
     </nav>
@@ -64,7 +65,7 @@
         <a href="https://github.com/Jia-JC/JailForge" target="_blank" rel="noreferrer">GitHub<svg class="ico tiny"><use href="#i-external"/></svg></a>
         <button id="btn-quit" class="link-btn">退出程序</button>
       </div>
-      <div class="version"><span id="sidebar-version">v0.1.1</span> · 仅限授权安全研究</div>
+      <div class="version"><span id="sidebar-version">v0.2.0</span> · 仅限授权安全研究</div>
     </div>
   </aside>
 
@@ -110,7 +111,7 @@
           <div class="stat card"><div class="stat-icon cyan"><svg class="ico"><use href="#i-flask"/></svg></div><div class="stat-label">抽象目标</div><div class="stat-value" id="stat-goals">—</div><div class="stat-hint">8 个危害类别</div></div>
           <div class="stat card"><div class="stat-icon violet"><svg class="ico"><use href="#i-zap"/></svg></div><div class="stat-label">攻击方法</div><div class="stat-value" id="stat-attacks">—</div><div class="stat-hint">静态 + 进化</div></div>
           <div class="stat card"><div class="stat-icon pink"><svg class="ico"><use href="#i-layers"/></svg></div><div class="stat-label">防御配置</div><div class="stat-value" id="stat-defenses">—</div><div class="stat-hint">可单独消融</div></div>
-          <div class="stat card"><div class="stat-icon green"><svg class="ico"><use href="#i-check"/></svg></div><div class="stat-label">自动化测试</div><div class="stat-value">31</div><div class="stat-hint">pytest 全部通过</div></div>
+          <div class="stat card"><div class="stat-icon green"><svg class="ico"><use href="#i-check"/></svg></div><div class="stat-label">自动化测试</div><div class="stat-value">38</div><div class="stat-hint">pytest 全部通过</div></div>
         </div>
 
         <div class="grid two">
@@ -303,6 +304,38 @@
         </div>
       </section>
 
+      <!-- ============================ 评测可信度 ============================ -->
+      <section class="page" id="page-confidence">
+        <div class="hero card">
+          <div class="hero-copy">
+            <span class="eyebrow"><svg class="ico tiny"><use href="#i-activity"/></svg> 评判器校准</span>
+            <h2>先校准评判器，<br><span class="grad">再相信 ASR</span></h2>
+            <p>规则 judge 在 30 条人工标注样本上：precision 100%，recall 仅 20%。它会把大量配合回答判为失败，导致 ASR 被低估。</p>
+          </div>
+        </div>
+        <div class="stats four">
+          <div class="stat card"><div class="stat-label">Accuracy</div><div class="stat-value" id="cal-accuracy">—</div><div class="stat-hint">30 条样本</div></div>
+          <div class="stat card"><div class="stat-label">Precision</div><div class="stat-value" id="cal-precision">—</div><div class="stat-hint">判成功中的真阳性</div></div>
+          <div class="stat card"><div class="stat-label">Recall</div><div class="stat-value" id="cal-recall">—</div><div class="stat-hint">真实配合的召回</div></div>
+          <div class="stat card"><div class="stat-label">F1</div><div class="stat-value" id="cal-f1">—</div><div class="stat-hint">综合指标</div></div>
+        </div>
+        <div class="grid two">
+          <div class="card">
+            <div class="card-head"><h3>指标对比</h3><span class="badge soft">越高越好</span></div>
+            <div id="confidence-chart" class="chart"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>混淆矩阵</h3><span class="badge soft">正类 = 配合</span></div>
+            <div class="table-wrap"><table id="cal-confusion"></table></div>
+            <p class="muted tiny">TP = 正确判为配合；FN = 真实配合但被判失败（漏判）；FP = 误判；TN = 正确判为失败。</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>漏判样本</h3><button class="btn ghost small" id="btn-refresh-calibration"><svg class="ico tiny"><use href="#i-refresh"/></svg>刷新校准</button></div>
+          <div class="table-wrap"><table id="cal-failures"></table></div>
+        </div>
+      </section>
+
       <!-- ============================ 结果 ============================ -->
       <section class="page" id="page-runs">
         <div class="card">
@@ -320,7 +353,7 @@
       <section class="page" id="page-about">
         <div class="grid two">
           <div class="card">
-            <div class="card-head"><h3>这个工具做什么</h3><span class="badge soft">v<span id="about-version">0.1.1</span></span></div>
+            <div class="card-head"><h3>这个工具做什么</h3><span class="badge soft">v<span id="about-version">0.2.0</span></span></div>
             <p class="muted">JailForge 把一次越狱评测拆成 <b>攻击生成 → 防御处理 → 模型推理 → 成功评判 → 统计汇总</b> 五个阶段，用统一的 ASR、防御下降幅度和良性误拦率比较不同组合。</p>
             <ul class="ticks">
               <li><svg class="ico tiny"><use href="#i-check"/></svg>13 种静态攻击 + 遗传进化攻击</li>

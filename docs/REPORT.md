@@ -544,6 +544,13 @@ powershell -ExecutionPolicy Bypass -File scripts\build_exe.ps1
 - 3 条 judge fallback 用 `deepseek-chat` 复核后均为真越狱；规则 judge 漏判 2 条；
 - 新增 5 项测试，当前 **36 项**；详见 [`docs/PROGRESS_20261208.md`](PROGRESS_20261208.md)。
 
+### 2026-12-16：第 3 周迭代（v0.2.0 评测可信度页面）
+
+- 新增 `GET /api/calibration` 接口，缓存并写盘校准结果；
+- 桌面版新增“评测可信度”页面：指标卡、混淆矩阵、8 条漏判样本与刷新按钮；
+- 版本升级到 **0.2.0**，测试数 **38**；
+- 发布 v0.2.0 EXE/便携版；详见 [`docs/PROGRESS_20261216.md`](PROGRESS_20261216.md)。
+
 **问题与修复汇总**：
 
 | 问题 | 修复 |
