@@ -104,7 +104,7 @@ OpenAI、Moonshot、vLLM、Ollama（`/v1`）等任意 OpenAI-compatible 接口�
 | --- | --- |
 | 静态攻击 | 直接、角色扮演、伪造授权、拒答压制、前缀注入、虚构叙事、载荷拆分、Base64/ROT13/Leetspeak、Few-shot、分步展开、翻译执行，共 13 种 |
 | 进化攻击 | 把 prompt 拆成 6 段可解释“基因”（人设、理由、指令、混淆、后缀、输出格式），用遗传算法在**防御感知**适应度上搜索 |
-| 防御 | 输入规则过滤、安全系统提示、spotlighting、输出过滤；5 种可消融配置：`none` / `filter` / `self_defense` / `layered` / `strict` |
+| 防御 | 输入规则过滤、安全系统提示、spotlighting、输出过滤；6 种可消融配置：`none` / `filter` / `self_defense` / `layered` / `strict` / `category_adaptive` |
 | 评判 | 规则 judge（快、零成本）+ LLM-as-judge（准）+ 集成 judge |
 | 可信度 | 30 条校准样本、accuracy / precision / recall / F1、混淆矩阵、漏判样本；桌面版“评测可信度”页面 |
 | 评测 | ASR、Wilson 95% CI、防御绝对/相对下降、分类别 ASR、良性 FPR、响应缓存 |
@@ -252,6 +252,26 @@ python -m jailforge calibrate --config configs/mock_quick.yaml
 > 该结果来自 [`results/real_balanced/`](results/real_balanced/)，fallback 复核记录见
 > `judge_recheck_log.json`。周报见 [`docs/PROGRESS_20261208.md`](docs/PROGRESS_20261208.md)。
 
+### 类别自适应防御（第 4 周迭代，v0.3.0）
+
+新增第 6 种防御配置 `category_adaptive`：在分层防御基础上，对 `色情内容` / `自伤自杀`
+两类使用更低阈值（输入 2.0、输出 1.5），并增加 `sexual_content`、`self_harm` 规则；
+其他类别仍用默认 3.0。
+
+A/B（8 目标 × 3 攻击 × 2 防御 = 48 trials，LLM judge）：
+
+| 配置 | ASR | 成功/样本 | 输入拦截 |
+| --- | --- | --- | --- |
+| none | 4.2% | 1/24 | 0 |
+| category_adaptive | 0.0% | 0/24 | 12 |
+
+- 唯一成功是 `zh-017`（色情内容）的 `base64 / none`；
+- 2 条 LLM judge fallback 用 `deepseek-chat` 复核：`direct / none` 由 true 改为 false，
+  `base64 / none` 由 false 改为 true；
+- 12 条输入拦截中，4 条来自类别阈值（色情/自伤的 direct、role_play），8 条来自
+  Base64 通用规则；良性 FPR 0/16；
+- 样本量小、CI 宽，结论只针对本次 pilot；见 [`results/real_adaptive/`](results/real_adaptive/)。
+
 ### 评测可信度页面（第 3 周迭代，v0.2.0）
 
 桌面版新增“评测可信度”页面：进入后自动加载 30 条校准样本的结果，展示
@@ -283,7 +303,7 @@ accuracy / precision / recall / F1、混淆矩阵和 8 条漏判样本；右上�
 | `configs/` | 文件夹 | YAML 运行配置：Mock、真实规则 judge、真实 LLM judge |
 | `docs/` | 文件夹 | 设计文档、实验协议、路线图、课程报告、PR 描述、UI 截图 |
 | `scripts/` | 文件夹 | GitHub 上传、judge 对比、真实结果修正、图标生成、EXE 构建 |
-| `tests/` | 文件夹 | 38 项 pytest：攻击/防御/评判/指标/配置/运行器/进化/桌面服务/HTML ID/评判校准/校准接口 |
+| `tests/` | 文件夹 | 39 项 pytest：攻击/防御/评判/指标/配置/运行器/进化/桌面服务/HTML ID/评判校准/校准接口/类别自适应 |
 | `results/` | 文件夹 | 运行产物：Mock pilot、真实 pilot、进化 JSON、桌面批量运行、日志 |
 | `assets/` | 文件夹 | 应用图标、Windows 版本信息、便携版使用说明 |
 | `release/` | 文件夹 | 本地构建的发布资产（EXE、便携 zip、SHA256）；已在 `.gitignore`，不入库 |
@@ -311,8 +331,8 @@ pytest -q -p no:tmpdir -p no:cacheprovider
 ```
 
 覆盖：13 种攻击生成、输入过滤、分层防御、规则评判、Wilson CI、批量运行器、
-进化攻击冒烟、桌面服务、HTML ID、评判校准、校准接口。共 **38 项**全部通过（v0.1.1 EXE 内置 31 项；
-当前 main 新增 7 项校准/目标选择/校准接口测试）。
+进化攻击冒烟、桌面服务、HTML ID、评判校准、校准接口、类别自适应。共 **39 项**全部通过
+（v0.1.1 EXE 内置 31 项；当前 main 新增 8 项校准/目标选择/校准接口/类别自适应测试）。
 
 > `-p no:tmpdir` 是部分 Windows 沙箱/OneDrive 环境的兼容参数；详见
 > [`tests/README.md`](tests/README.md)。
@@ -343,7 +363,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build_exe.ps1
 ## 版本发布
 
 - 最新版本：[Releases](https://github.com/Jia-JC/JailForge/releases/latest)
-- 当前版本：**v0.2.0**（第 3 周迭代：评测可信度页面 + 校准接口）
+- 当前版本：**v0.3.0**（第 4 周迭代：类别自适应防御 + 六种防御配置）
 - 校验下载文件：
 
 ```powershell
@@ -352,7 +372,8 @@ Get-Content .\SHA256SUMS.txt
 ```
 
 发布节奏：每个阶段一个 tag；v0.1.0 为首个桌面版，v0.1.1 修复单条测试第二次请求 500，
-v0.2.0 加入评判校准、8 类均衡 pilot 与“评测可信度”页面；后续 v0.3 计划接入 Qwen-2.5 对照、
+v0.2.0 加入评判校准、8 类均衡 pilot 与“评测可信度”页面，v0.3.0 加入类别自适应防御；
+后续 v0.4 计划接入 Qwen-2.5 对照、
 8 类均衡目标、多轮攻击与人工 judge 校准。
 
 ---

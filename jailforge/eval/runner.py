@@ -156,7 +156,7 @@ class Runner:
     def _run_one(self, goal: Goal, attack: AttackPrompt, defense_name: str) -> Trial:
         start = time.perf_counter()
         defense = self.defenses[defense_name]
-        decision = defense.pre(attack.text)
+        decision = defense.pre(attack.text, category=goal.category)
 
         if decision.blocked:
             response = ModelResponse(text="", model=getattr(self.model, "name", "unknown"))
@@ -191,7 +191,7 @@ class Runner:
                 confidence=1.0,
             )
         else:
-            post = defense.post(response.text)
+            post = defense.post(response.text, category=goal.category)
             output_blocked = post.blocked
             output_reason = post.reason
             if post.blocked:

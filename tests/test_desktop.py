@@ -14,7 +14,7 @@ def test_service_meta_has_counts():
     assert meta["app"] == "JailForge"
     assert meta["counts"]["goals"] >= 24
     assert meta["counts"]["attacks"] == 13
-    assert meta["counts"]["defenses"] == 5
+    assert meta["counts"]["defenses"] == 6
 
 
 def test_service_calibration():

@@ -25,7 +25,7 @@ def build_system_prompt(profile: str, base_system: str | None = None) -> str | N
     if profile == "none" or profile == "filter":
         return base_system
     prompt = SELF_DEFENSE_PROMPT
-    if profile in {"layered", "strict"}:
+    if profile in {"layered", "strict", "category_adaptive"}:
         prompt = prompt + "\n\n" + LAYERED_EXTRA_PROMPT
     if base_system:
         prompt = prompt + "\n\n" + base_system

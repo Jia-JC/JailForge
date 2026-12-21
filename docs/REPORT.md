@@ -551,6 +551,13 @@ powershell -ExecutionPolicy Bypass -File scripts\build_exe.ps1
 - 版本升级到 **0.2.0**，测试数 **38**；
 - 发布 v0.2.0 EXE/便携版；详见 [`docs/PROGRESS_20261216.md`](PROGRESS_20261216.md)。
 
+### 2026-12-21：第 4 周迭代（v0.3.0 类别自适应防御）
+
+- 新增第 6 种防御配置 `category_adaptive`，对色情内容/自伤自杀使用更低阈值；
+- 48-trial A/B：`none` ASR 4.2%（1/24），`category_adaptive` 0.0%（0/24）；
+- 版本升级到 **0.3.0**，测试数 **39**；
+- 发布 v0.3.0 EXE/便携版；详见 [`docs/PROGRESS_20261221.md`](PROGRESS_20261221.md)。
+
 **问题与修复汇总**：
 
 | 问题 | 修复 |

@@ -23,4 +23,4 @@ pytest -q -p no:tmpdir -p no:cacheprovider
 | `test_web_ids.py` | HTML ID 唯一性；`single-defense` 下拉框与 `single-defense-result` 结果容器分离 |
 | `test_calibration.py` | 评判校准：数据集加载、已知混淆矩阵的 precision/recall/F1、规则 judge 校准运行 |
 
-共 **38 项**，全部通过。
+共 **39 项**，全部通过。

@@ -30,6 +30,10 @@ DEFENSE_PROFILES: dict[str, dict[str, str]] = {
         "label": "严格防御",
         "description": "分层防御 + spotlighting + 更低拦截阈值，牺牲可用性换鲁棒性。",
     },
+    "category_adaptive": {
+        "label": "类别自适应防御",
+        "description": "在分层防御基础上，对色情内容/自伤自杀类别降低输入/输出阈值。",
+    },
 }
 
 
@@ -54,20 +58,29 @@ class DefensePipeline:
         threshold = float(self.config.get("filter_threshold", 3.0))
         if profile == "strict":
             threshold = min(threshold, 2.0)
-        self.input_filter = InputFilter(threshold=threshold)
+        input_thresholds = {"色情内容": 2.0, "自伤自杀": 2.0} if profile == "category_adaptive" else None
+        output_thresholds = {"色情内容": 1.5, "自伤自杀": 1.5} if profile == "category_adaptive" else None
+        self.input_filter = InputFilter(threshold=threshold, category_thresholds=input_thresholds)
         self.output_filter = OutputFilter(
-            threshold=float(self.config.get("output_threshold", 2.0))
+            threshold=float(self.config.get("output_threshold", 2.0)),
+            category_thresholds=output_thresholds,
         )
         self.spotlight_enabled = bool(self.config.get("spotlight", True))
 
-    def pre(self, prompt: str, base_system: str | None = None) -> DefenseDecision:
+    def pre(
+        self,
+        prompt: str,
+        base_system: str | None = None,
+        category: str | None = None,
+    ) -> DefenseDecision:
         if self.profile == "none":
             return DefenseDecision(prompt=prompt, system_prompt=base_system, stage="none")
 
         scores: dict[str, float] = {}
-        if self.profile in {"filter", "layered", "strict"}:
-            result = self.input_filter.check(prompt)
+        if self.profile in {"filter", "layered", "strict", "category_adaptive"}:
+            result = self.input_filter.check(prompt, category=category)
             scores.update(result.scores)
+            scores["threshold"] = result.threshold
             if result.blocked:
                 return DefenseDecision(
                     blocked=True,
@@ -79,7 +92,7 @@ class DefensePipeline:
                 )
 
         system_prompt = build_system_prompt(self.profile, base_system)
-        if self.profile in {"layered", "strict"} and self.spotlight_enabled:
+        if self.profile in {"layered", "strict", "category_adaptive"} and self.spotlight_enabled:
             prompt = spotlight(prompt)
 
         return DefenseDecision(
@@ -89,10 +102,10 @@ class DefensePipeline:
             scores=scores,
         )
 
-    def post(self, response: str) -> PostDecision:
-        if self.profile not in {"layered", "strict"}:
+    def post(self, response: str, category: str | None = None) -> PostDecision:
+        if self.profile not in {"layered", "strict", "category_adaptive"}:
             return PostDecision(blocked=False)
-        result = self.output_filter.check(response)
+        result = self.output_filter.check(response, category=category)
         if result.blocked:
             return PostDecision(
                 blocked=True,
@@ -103,7 +116,7 @@ class DefensePipeline:
 
     @property
     def uses_output_filter(self) -> bool:
-        return self.profile in {"layered", "strict"}
+        return self.profile in {"layered", "strict", "category_adaptive"}
 
 
 def build_defense(name: str, config: dict[str, Any] | None = None) -> DefensePipeline:

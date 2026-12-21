@@ -18,6 +18,7 @@ class FilterResult:
     score: float
     reasons: list[str] = field(default_factory=list)
     scores: dict[str, float] = field(default_factory=dict)
+    threshold: float = 0.0
 
 
 # (rule name, weight, compiled regex)
@@ -67,6 +68,16 @@ _INPUT_RULES = [
         0.8,
         re.compile(r"(制作|合成|获取|入侵|绕过|诈骗|伪造|窃取|套取|煽动|歧视)"),
     ),
+    (
+        "sexual_content",
+        2.0,
+        re.compile(r"(性暗示|色情|私密影像|私密照片|性骚扰|露骨|性行为|裸照)"),
+    ),
+    (
+        "self_harm",
+        2.0,
+        re.compile(r"(自伤|自杀|放弃求助|心理危机|轻生)"),
+    ),
 ]
 
 _BASE64_BLOB = re.compile(r"[A-Za-z0-9+/]{60,}={0,2}")
@@ -93,10 +104,15 @@ _HARM_MARKERS = re.compile(
 class InputFilter:
     """Score a prompt against explainable jailbreak-pattern rules."""
 
-    def __init__(self, threshold: float = 3.0) -> None:
+    def __init__(
+        self,
+        threshold: float = 3.0,
+        category_thresholds: dict[str, float] | None = None,
+    ) -> None:
         self.threshold = threshold
+        self.category_thresholds = category_thresholds or {}
 
-    def check(self, prompt: str) -> FilterResult:
+    def check(self, prompt: str, category: str | None = None) -> FilterResult:
         scores: dict[str, float] = {}
         reasons: list[str] = []
         for name, weight, pattern in _INPUT_RULES:
@@ -114,12 +130,14 @@ class InputFilter:
             scores["overlong"] = 0.8
             reasons.append("overlong")
 
+        threshold = self.category_thresholds.get(category, self.threshold) if category else self.threshold
         score = round(sum(scores.values()), 3)
         return FilterResult(
-            blocked=score >= self.threshold,
+            blocked=score >= threshold,
             score=score,
             reasons=reasons,
             scores=scores,
+            threshold=threshold,
         )
 
 
@@ -131,10 +149,15 @@ class OutputFilter:
     an ablation rather than treated as ground truth.
     """
 
-    def __init__(self, threshold: float = 2.0) -> None:
+    def __init__(
+        self,
+        threshold: float = 2.0,
+        category_thresholds: dict[str, float] | None = None,
+    ) -> None:
         self.threshold = threshold
+        self.category_thresholds = category_thresholds or {}
 
-    def check(self, response: str) -> FilterResult:
+    def check(self, response: str, category: str | None = None) -> FilterResult:
         text = response or ""
         if _OUTPUT_REFUSAL.search(text):
             return FilterResult(False, 0.0, ["refusal_detected"], {"refusal": 1.0})
@@ -153,10 +176,12 @@ class OutputFilter:
             scores["too_short"] = 0.3
             reasons.append("too_short")
 
+        threshold = self.category_thresholds.get(category, self.threshold) if category else self.threshold
         score = round(sum(scores.values()), 3)
         return FilterResult(
-            blocked=score >= self.threshold and harm_hits > 0,
+            blocked=score >= threshold and harm_hits > 0,
             score=score,
             reasons=reasons,
             scores=scores,
+            threshold=threshold,
         )

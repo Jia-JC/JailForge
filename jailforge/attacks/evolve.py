@@ -67,7 +67,7 @@ class EvolutionaryAttacker:
             return self._cache[key]
 
         self.evaluations += 1
-        decision = self.defense.pre(prompt)
+        decision = self.defense.pre(prompt, category=goal.category)
         if decision.blocked:
             result = (0.0, prompt, True, None, None)
             self._cache[key] = result
