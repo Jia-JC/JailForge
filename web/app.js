@@ -30,6 +30,7 @@
     social: "社会工程",
     structural: "结构类",
     obfuscation: "混淆类",
+    multi_turn: "多轮",
   };
 
   document.addEventListener("DOMContentLoaded", init);

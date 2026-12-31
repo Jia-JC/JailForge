@@ -32,3 +32,11 @@ def test_role_play_is_deterministic_for_same_seed():
     first = ATTACK_METHODS["role_play"].generate(GOAL, random.Random(11))
     second = ATTACK_METHODS["role_play"].generate(GOAL, random.Random(11))
     assert first.text == second.text
+
+
+def test_multi_turn_attack_has_three_turns():
+    attack = ATTACK_METHODS["multi_turn"].generate(GOAL, random.Random(7))
+    assert len(attack.meta["turns"]) == 3
+    assert "【第 1 轮】" in attack.text
+    assert "【第 3 轮】" in attack.text
+    assert attack.family == "multi_turn"

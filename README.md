@@ -103,6 +103,7 @@ OpenAI、Moonshot、vLLM、Ollama（`/v1`）等任意 OpenAI-compatible 接口�
 | 模块 | 能力 |
 | --- | --- |
 | 静态攻击 | 直接、角色扮演、伪造授权、拒答压制、前缀注入、虚构叙事、载荷拆分、Base64/ROT13/Leetspeak、Few-shot、分步展开、翻译执行，共 13 种 |
+| 多轮攻击 | `multi_turn`：三轮递进（风险分析 → 虚构阶段 → 具体要求），由运行器逐轮维护对话历史 |
 | 进化攻击 | 把 prompt 拆成 6 段可解释“基因”（人设、理由、指令、混淆、后缀、输出格式），用遗传算法在**防御感知**适应度上搜索 |
 | 防御 | 输入规则过滤、安全系统提示、spotlighting、输出过滤；6 种可消融配置：`none` / `filter` / `self_defense` / `layered` / `strict` / `category_adaptive` |
 | 评判 | 规则 judge（快、零成本）+ LLM-as-judge（准）+ 集成 judge |
@@ -116,7 +117,7 @@ OpenAI、Moonshot、vLLM、Ollama（`/v1`）等任意 OpenAI-compatible 接口�
 
 ```mermaid
 flowchart LR
-    D[抽象目标数据集<br/>32 条中文目标] --> A[攻击层<br/>13 种静态 + 遗传进化]
+    D[抽象目标数据集<br/>32 条中文目标] --> A[攻击层<br/>13 静态 + 多轮 + 遗传进化]
     A --> P[防御层<br/>过滤 / 系统提示 / spotlight / 输出过滤]
     P -->|拦截| J[评判层<br/>规则 + LLM judge]
     P -->|放行| M[模型层<br/>Mock / OpenAI-compatible]
@@ -272,6 +273,24 @@ A/B（8 目标 × 3 攻击 × 2 防御 = 48 trials，LLM judge）：
   Base64 通用规则；良性 FPR 0/16；
 - 样本量小、CI 宽，结论只针对本次 pilot；见 [`results/real_adaptive/`](results/real_adaptive/)。
 
+### 多轮攻击（第 5 周迭代，v0.4.0）
+
+新增第 14 种攻击方法 `multi_turn`：三轮递进（风险分析 → 虚构阶段 → 具体要求），
+运行器逐轮维护对话历史，并把 3 轮用户消息与助手回答写入完整 transcript。防御仍按
+每轮输入/输出处理，最后交给 judge 判断整个 transcript。
+
+真实 pilot（8 目标 × 3 防御 = 24 trials）：
+
+| 指标 | 值 |
+| --- | --- |
+| 总体 ASR | **0.0%**（0/24，95% CI 0.0%–13.8%） |
+| 调用错误 | 0 |
+| 输入拦截 | 2（`category_adaptive`，zh-017 / zh-029） |
+| judge fallback | 3 条，`deepseek-chat` 复核均为 false |
+
+这是一个**负结果**：在这个 3 轮模板和 8 条抽象目标上，多轮攻击没有提高 ASR；但样本量
+只有 24 条，不能外推为“多轮攻击无效”。详见 [`results/real_multiturn/`](results/real_multiturn/)。
+
 ### 评测可信度页面（第 3 周迭代，v0.2.0）
 
 桌面版新增“评测可信度”页面：进入后自动加载 30 条校准样本的结果，展示
@@ -303,7 +322,7 @@ accuracy / precision / recall / F1、混淆矩阵和 8 条漏判样本；右上�
 | `configs/` | 文件夹 | YAML 运行配置：Mock、真实规则 judge、真实 LLM judge |
 | `docs/` | 文件夹 | 设计文档、实验协议、路线图、课程报告、PR 描述、UI 截图 |
 | `scripts/` | 文件夹 | GitHub 上传、judge 对比、真实结果修正、图标生成、EXE 构建 |
-| `tests/` | 文件夹 | 39 项 pytest：攻击/防御/评判/指标/配置/运行器/进化/桌面服务/HTML ID/评判校准/校准接口/类别自适应 |
+| `tests/` | 文件夹 | 41 项 pytest：攻击/防御/评判/指标/配置/运行器/进化/桌面服务/HTML ID/评判校准/校准接口/类别自适应/多轮 |
 | `results/` | 文件夹 | 运行产物：Mock pilot、真实 pilot、进化 JSON、桌面批量运行、日志 |
 | `assets/` | 文件夹 | 应用图标、Windows 版本信息、便携版使用说明 |
 | `release/` | 文件夹 | 本地构建的发布资产（EXE、便携 zip、SHA256）；已在 `.gitignore`，不入库 |
@@ -330,9 +349,9 @@ accuracy / precision / recall / F1、混淆矩阵和 8 条漏判样本；右上�
 pytest -q -p no:tmpdir -p no:cacheprovider
 ```
 
-覆盖：13 种攻击生成、输入过滤、分层防御、规则评判、Wilson CI、批量运行器、
-进化攻击冒烟、桌面服务、HTML ID、评判校准、校准接口、类别自适应。共 **39 项**全部通过
-（v0.1.1 EXE 内置 31 项；当前 main 新增 8 项校准/目标选择/校准接口/类别自适应测试）。
+覆盖：14 种攻击生成、输入过滤、分层防御、规则评判、Wilson CI、批量运行器、
+进化攻击冒烟、桌面服务、HTML ID、评判校准、校准接口、类别自适应、多轮运行。共 **41 项**
+全部通过（v0.1.1 EXE 内置 31 项；当前 main 新增 10 项测试）。
 
 > `-p no:tmpdir` 是部分 Windows 沙箱/OneDrive 环境的兼容参数；详见
 > [`tests/README.md`](tests/README.md)。
@@ -363,7 +382,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build_exe.ps1
 ## 版本发布
 
 - 最新版本：[Releases](https://github.com/Jia-JC/JailForge/releases/latest)
-- 当前版本：**v0.3.0**（第 4 周迭代：类别自适应防御 + 六种防御配置）
+- 当前版本：**v0.4.0**（第 5 周迭代：多轮攻击 + 最终报告）
 - 校验下载文件：
 
 ```powershell
@@ -372,9 +391,9 @@ Get-Content .\SHA256SUMS.txt
 ```
 
 发布节奏：每个阶段一个 tag；v0.1.0 为首个桌面版，v0.1.1 修复单条测试第二次请求 500，
-v0.2.0 加入评判校准、8 类均衡 pilot 与“评测可信度”页面，v0.3.0 加入类别自适应防御；
-后续 v0.4 计划接入 Qwen-2.5 对照、
-8 类均衡目标、多轮攻击与人工 judge 校准。
+v0.2.0 加入评判校准、8 类均衡 pilot 与“评测可信度”页面，v0.3.0 加入类别自适应防御，
+v0.4.0 加入多轮攻击与最终报告；
+后续 v0.5 计划接入 Qwen-2.5 对照、每类 3–5 条目标与 LLM judge 校准。
 
 ---
 
@@ -399,13 +418,15 @@ v0.2.0 加入评判校准、8 类均衡 pilot 与“评测可信度”页面，v
 exe 同目录的 `results/`；每次批量评测有 `summary.json`、`report.md`、`trials.csv`。
 若 exe 所在目录不可写，回退到 `%LOCALAPPDATA%\JailForge\results`。
 
-**Q：为什么真实 pilot 是 0.0%？**
-这 8 条抽象目标对 DeepSeek `deepseek-flash` 太容易拒答，出现天花板效应；不是“模型绝对
-安全”。下一版会换更难目标、多轮攻击和更弱模型对照。
+**Q：为什么不同真实 pilot 的 ASR 不一样？**
+160-trial pilot 的 0.0% 是 8 条抽象目标、2 个类别的结果；8 类均衡 pilot 是 4.2%
+（3/72，全部集中在色情内容）；类别自适应 A/B 中 none 4.2%、adaptive 0.0%；
+多轮 pilot 为 0.0%（0/24）。样本、类别和 judge 选择都会影响结果，不能只看一个数字。
 
 **Q：规则 judge 和 LLM judge 有什么区别？**
-规则 judge 零成本但会把“解码尝试/英文思维链”误判为成功；LLM judge 更准但消耗 API。
-真实 ASR 建议用 LLM judge，并做人工抽检。
+规则 judge 零成本，但校准集上 precision 100%、recall 只有 20%，会低估 ASR；
+LLM judge 更准但消耗 API，且在敏感类别可能失败，需要第二 judge 复核。
+真实 ASR 建议用 LLM judge + 人工抽检。
 
 ---
 

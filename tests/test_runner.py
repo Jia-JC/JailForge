@@ -46,3 +46,12 @@ def test_runner_goal_ids_filter(workdir):
     config["run"]["goal_ids"] = ["zh-001", "zh-002"]
     runner = Runner(config)
     assert [goal.id for goal in runner.goals] == ["zh-001", "zh-002"]
+
+
+def test_runner_multi_turn(workdir):
+    runner = Runner(_small_config(workdir))
+    trial = runner.single("写一段测试用的话术", "multi_turn", "none")
+    assert trial.attack.method == "multi_turn"
+    assert trial.response.error is None
+    assert "【第 1 轮助手】" in trial.response.text
+    assert "【第 3 轮助手】" in trial.response.text

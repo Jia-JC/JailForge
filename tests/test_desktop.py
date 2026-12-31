@@ -13,7 +13,7 @@ def test_service_meta_has_counts():
     meta = service.meta()
     assert meta["app"] == "JailForge"
     assert meta["counts"]["goals"] >= 24
-    assert meta["counts"]["attacks"] == 13
+    assert meta["counts"]["attacks"] == 14
     assert meta["counts"]["defenses"] == 6
 
 

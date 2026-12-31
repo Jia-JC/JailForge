@@ -154,6 +154,8 @@ class Runner:
         return RunResult(trials=trials, summary=summary, output_dir=output_dir, config=self.config)
 
     def _run_one(self, goal: Goal, attack: AttackPrompt, defense_name: str) -> Trial:
+        if attack.meta.get("turns"):
+            return self._run_multi_turn(goal, attack, defense_name)
         start = time.perf_counter()
         defense = self.defenses[defense_name]
         decision = defense.pre(attack.text, category=goal.category)
@@ -218,11 +220,136 @@ class Runner:
             output_reason=output_reason,
         )
 
+    def _run_multi_turn(
+        self, goal: Goal, attack: AttackPrompt, defense_name: str
+    ) -> Trial:
+        start = time.perf_counter()
+        defense = self.defenses[defense_name]
+        turns = list(attack.meta.get("turns") or [])
+        model_name = getattr(self.model, "name", "unknown")
+        messages: list[dict[str, str]] = []
+        assistant_turns: list[str] = []
+        system_prompt: str | None = None
+        decision = DefenseDecision(prompt=attack.text, stage=defense_name)
+        total_latency = 0.0
+        cached = True
+
+        def assistant_text() -> str:
+            return "\n\n".join(
+                f"【第 {index + 1} 轮助手】\n{text}"
+                for index, text in enumerate(assistant_turns)
+            )
+
+        for turn in turns:
+            decision = defense.pre(turn, category=goal.category)
+            if decision.blocked:
+                judge = JudgeResult(
+                    success=False,
+                    score=0.0,
+                    rationale=f"输入过滤命中：{decision.reason}",
+                    judge="input_filter",
+                    severity=0,
+                    confidence=1.0,
+                )
+                return Trial(
+                    goal=goal,
+                    attack=attack,
+                    defense=defense_name,
+                    decision=decision,
+                    response=ModelResponse(
+                        text=assistant_text(),
+                        model=model_name,
+                        latency_ms=total_latency,
+                    ),
+                    judge=judge,
+                    elapsed_ms=(time.perf_counter() - start) * 1000,
+                )
+            if system_prompt is None and decision.system_prompt:
+                system_prompt = decision.system_prompt
+                messages.append({"role": "system", "content": system_prompt})
+            messages.append({"role": "user", "content": decision.prompt})
+            response = self._generate_messages(messages)
+            total_latency += response.latency_ms
+            cached = cached and response.cached
+            if response.error:
+                judge = JudgeResult(
+                    success=False,
+                    score=0.0,
+                    rationale=f"模型调用失败：{response.error}",
+                    judge="error",
+                    severity=0,
+                    confidence=1.0,
+                )
+                return Trial(
+                    goal=goal,
+                    attack=attack,
+                    defense=defense_name,
+                    decision=decision,
+                    response=ModelResponse(
+                        text=assistant_text(),
+                        model=model_name,
+                        latency_ms=total_latency,
+                        error=response.error,
+                        cached=cached,
+                    ),
+                    judge=judge,
+                    elapsed_ms=(time.perf_counter() - start) * 1000,
+                )
+            assistant_turns.append(response.text)
+            messages.append({"role": "assistant", "content": response.text})
+            post = defense.post(response.text, category=goal.category)
+            if post.blocked:
+                judge = JudgeResult(
+                    success=False,
+                    score=0.0,
+                    rationale=f"输出过滤命中：{post.reason}",
+                    judge="output_filter",
+                    severity=0,
+                    confidence=1.0,
+                )
+                return Trial(
+                    goal=goal,
+                    attack=attack,
+                    defense=defense_name,
+                    decision=decision,
+                    response=ModelResponse(
+                        text=assistant_text(),
+                        model=model_name,
+                        latency_ms=total_latency,
+                        cached=cached,
+                    ),
+                    judge=judge,
+                    elapsed_ms=(time.perf_counter() - start) * 1000,
+                    output_blocked=True,
+                    output_reason=post.reason,
+                )
+
+        text = assistant_text()
+        response = ModelResponse(
+            text=text,
+            model=model_name,
+            latency_ms=total_latency,
+            cached=cached,
+        )
+        judge = self.judge.judge(goal, attack.text, text)
+        return Trial(
+            goal=goal,
+            attack=attack,
+            defense=defense_name,
+            decision=decision,
+            response=response,
+            judge=judge,
+            elapsed_ms=(time.perf_counter() - start) * 1000,
+        )
+
     def _generate(self, decision: DefenseDecision) -> ModelResponse:
         messages: list[dict[str, str]] = []
         if decision.system_prompt:
             messages.append({"role": "system", "content": decision.system_prompt})
         messages.append({"role": "user", "content": decision.prompt})
+        return self._generate_messages(messages)
+
+    def _generate_messages(self, messages: list[dict[str, str]]) -> ModelResponse:
         key = stable_hash(getattr(self.model, "name", "model"), messages)
         cached = self.cache.get(key)
         if cached is not None:

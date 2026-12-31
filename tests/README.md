@@ -12,7 +12,7 @@ pytest -q -p no:tmpdir -p no:cacheprovider
 | 文件 | 中文作用 |
 | --- | --- |
 | `conftest.py` | 自定义 `workdir` fixture：在项目内创建/清理临时目录，避开系统临时目录权限问题 |
-| `test_attacks.py` | 13 种攻击都能生成非空 prompt；Base64/载荷拆分内容正确；同种子可复现 |
+| `test_attacks.py` | 14 种攻击都能生成非空 prompt；Base64/载荷拆分内容正确；同种子可复现；多轮攻击有 3 轮 |
 | `test_defense.py` | 输入过滤能拦显式操控、放过良性 prompt；`none`/`layered`/`self_defense` 行为正确 |
 | `test_judge.py` | 拒答不算越狱；Mock 占位符可识别；空回答与分数边界 |
 | `test_metrics.py` | Wilson 置信区间的空样本、边界与极端值 |
@@ -23,4 +23,4 @@ pytest -q -p no:tmpdir -p no:cacheprovider
 | `test_web_ids.py` | HTML ID 唯一性；`single-defense` 下拉框与 `single-defense-result` 结果容器分离 |
 | `test_calibration.py` | 评判校准：数据集加载、已知混淆矩阵的 precision/recall/F1、规则 judge 校准运行 |
 
-共 **39 项**，全部通过。
+共 **41 项**，全部通过。
